@@ -60,8 +60,24 @@ class AxisBase:
 
 
 class PositionAxis(AxisBase):
-    def __init__(self) -> None:
+    """Move immediately to targets within optional inclusive limits."""
+
+    def __init__(
+        self, *, min_position: float | None = None, max_position: float | None = None
+    ) -> None:
         super().__init__()
+        self._min_position = (
+            None if min_position is None else _finite(min_position, "min_position")
+        )
+        self._max_position = (
+            None if max_position is None else _finite(max_position, "max_position")
+        )
+        if (
+            self._min_position is not None
+            and self._max_position is not None
+            and self._min_position > self._max_position
+        ):
+            raise ValueError("min_position must be less than or equal to max_position")
         self._position = 0.0
 
     @property
@@ -70,7 +86,12 @@ class PositionAxis(AxisBase):
 
     def move_to(self, target: float) -> None:
         self._require_enabled()
-        self._position = _finite(target, "target")
+        target = _finite(target, "target")
+        if self._min_position is not None and target < self._min_position:
+            raise ValueError("target is below min_position")
+        if self._max_position is not None and target > self._max_position:
+            raise ValueError("target is above max_position")
+        self._position = target
 
 
 class GearAxis(AxisBase):

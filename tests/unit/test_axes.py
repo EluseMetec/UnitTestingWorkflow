@@ -1,3 +1,5 @@
+from math import inf, nextafter
+
 import pytest
 
 from automation_library import AxisBase, AxisState, GearAxis, PositionAxis
@@ -59,6 +61,79 @@ def test_position_axis_moves_immediately(target):
     axis.enable()
     axis.move_to(target)
     assert axis.position == target
+
+
+def test_position_axis_accepts_both_limits():
+    axis = PositionAxis(min_position=-2, max_position=3)
+    axis.enable()
+    for target in (-2, 1, 3):
+        axis.move_to(target)
+        assert axis.position == target
+
+
+@pytest.mark.parametrize("target", [nextafter(-2, -inf), nextafter(3, inf)])
+def test_position_axis_rejects_outside_limits_without_faulting(target):
+    axis = PositionAxis(min_position=-2, max_position=3)
+    axis.enable()
+    axis.move_to(1)
+    with pytest.raises(ValueError):
+        axis.move_to(target)
+    assert axis.position == 1
+    assert axis.state is AxisState.ENABLED
+    assert axis.error is None
+    axis.move_to(2)
+    assert axis.position == 2
+
+
+@pytest.mark.parametrize(
+    "limits, allowed, rejected",
+    [({"min_position": 2}, 100, 1), ({"max_position": -2}, -100, -1)],
+)
+def test_position_axis_supports_one_sided_limits(limits, allowed, rejected):
+    axis = PositionAxis(**limits)
+    assert axis.position == 0
+    axis.enable()
+    axis.move_to(allowed)
+    with pytest.raises(ValueError):
+        axis.move_to(rejected)
+    assert axis.position == allowed
+
+
+def test_equal_position_limits_allow_only_one_target():
+    axis = PositionAxis(min_position=2, max_position=2)
+    axis.enable()
+    axis.move_to(2)
+    with pytest.raises(ValueError):
+        axis.move_to(3)
+    assert axis.position == 2
+
+
+@pytest.mark.parametrize(
+    "limits, error_type",
+    [
+        ({"min_position": 3, "max_position": 2}, ValueError),
+        ({"min_position": -inf}, ValueError),
+        ({"max_position": float("nan")}, ValueError),
+        ({"min_position": True}, TypeError),
+        ({"max_position": "3"}, TypeError),
+    ],
+)
+def test_invalid_position_limits(limits, error_type):
+    with pytest.raises(error_type):
+        PositionAxis(**limits)
+
+
+def test_position_limits_survive_reset():
+    axis = PositionAxis(max_position=3)
+    axis.enable()
+    axis.move_to(2)
+    axis.reset()
+    with pytest.raises(RuntimeError):
+        axis.move_to(4)
+    axis.enable()
+    with pytest.raises(ValueError):
+        axis.move_to(4)
+    assert axis.position == 2
 
 
 @pytest.mark.parametrize("ratio, master, expected", [(1, 0, 0), (2, 3, 6), (-0.5, 4, -2)])
