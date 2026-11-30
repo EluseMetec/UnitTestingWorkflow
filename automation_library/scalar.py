@@ -23,5 +23,7 @@ class Scalar:
             return self._output_min
         if value == self._input_max:
             return self._output_max
+        if self._output_min == self._output_max:
+            return self._output_min
         fraction = (value - self._input_min) / self._input_span
         return (1.0 - fraction) * self._output_min + fraction * self._output_max

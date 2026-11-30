@@ -84,9 +84,12 @@ class PositionAxis(AxisBase):
     def position(self) -> float:
         return self._position
 
-    def move_to(self, target: float) -> None:
+    def _validate_motion_input(self, value: float, name: str) -> float:
         self._require_enabled()
-        target = _finite(target, "target")
+        return _finite(value, name)
+
+    def move_to(self, target: float) -> None:
+        target = self._validate_motion_input(target, "target")
         if self._min_position is not None and target < self._min_position:
             raise ValueError("target is below min_position")
         if self._max_position is not None and target > self._max_position:
@@ -94,7 +97,7 @@ class PositionAxis(AxisBase):
         self._position = target
 
 
-class GearAxis(AxisBase):
+class GearAxis(PositionAxis):
     """Follow an explicitly supplied master position using a fixed ratio."""
 
     def __init__(self, ratio: float = 1.0) -> None:
@@ -102,17 +105,12 @@ class GearAxis(AxisBase):
         self._ratio = _finite(ratio, "ratio")
         if self._ratio == 0.0:
             raise ValueError("ratio must be nonzero")
-        self._position = 0.0
 
     @property
     def ratio(self) -> float:
         return self._ratio
 
-    @property
-    def position(self) -> float:
-        return self._position
-
     def follow(self, master_position: float) -> None:
-        self._require_enabled()
-        position = _finite(master_position, "master position") * self.ratio
+        master_position = self._validate_motion_input(master_position, "master position")
+        position = master_position * self.ratio
         self._position = _finite(position, "resulting position")
