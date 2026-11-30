@@ -15,6 +15,10 @@ def test_reversed_and_constant_output_ranges():
     assert Scalar(0, 4, 10, 10).scale(3) == 10
 
 
+def test_constant_output_avoids_interpolation_rounding():
+    assert Scalar(0, 10, 0.1, 0.1).scale(3) == 0.1
+
+
 @pytest.mark.parametrize("bounds", [(1, 1), (2, 1), (-1e308, 1e308), (0, inf)])
 def test_invalid_input_ranges(bounds):
     with pytest.raises(ValueError):
