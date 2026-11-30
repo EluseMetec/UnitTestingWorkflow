@@ -39,7 +39,8 @@ class AxisBase:
         self._state = AxisState.ENABLED
 
     def disable(self) -> None:
-        self._state = AxisState.DISABLED
+        if self.state is AxisState.ENABLED:
+            self._state = AxisState.DISABLED
 
     def set_error(self, message: str) -> None:
         if not isinstance(message, str):
