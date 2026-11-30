@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: **
+    branches: '**'
     tags: ['v*']
   workflow_dispatch:
   workflow_call:
