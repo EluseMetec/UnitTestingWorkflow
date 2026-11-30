@@ -17,7 +17,7 @@ This Python library models a few object-oriented automation components so the te
 ## Behavior
 
 - Axes start disabled. An error blocks enabling and motion. Reset clears the error and returns the axis to disabled while retaining position.
-- An enabled `PositionAxis` applies a new position immediately. An enabled `GearAxis` takes an explicit master position and multiplies it by a fixed, nonzero ratio.
+- An enabled `PositionAxis` applies a new position immediately and an enabled `GearAxis` takes an explicit master position and multiplies it by a fixed, nonzero ratio.
 - `Scalar` maps a closed input interval linearly to a configurable output interval, including descending and constant outputs. Inputs outside the interval raise an error.
 - Numeric inputs use finite Python floats. Scalar input spans and computed gear positions must also be finite.
 
